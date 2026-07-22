@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>MeuTermo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #6e5c62;
+    --right: #3aa394;
+    --place: #d3ad69;
+    --wrong: #312a2c;
+    --key: #4c4347;
+    --text: #fafaff;
+    --cell: 68px;
+    --cellfont: 37px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Mitr', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+  }
+  #topbar {
+    width: 100%;
+    background: rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    padding: 6px 28px;
+  }
+  #modes { display: flex; gap: 28px; }
+  #modes button {
+    background: none;
+    border: none;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 1.15em;
+    font-weight: 600;
+    cursor: pointer;
+    text-transform: lowercase;
+    padding: 4px 0;
+  }
+  #modes button.active { opacity: 0.35; cursor: default; }
+  header {
+    width: 100%;
+    max-width: 760px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 10px 20px 4px;
+  }
+  header h1 {
+    font-size: 2em;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    grid-column: 2;
+  }
+  #restart {
+    grid-column: 3;
+    justify-self: end;
+    background: none;
+    border: 2px solid rgba(250,250,255,0.6);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 1.15em;
+    line-height: 1;
+    cursor: pointer;
+    width: 38px;
+    height: 34px;
+  }
+  #boards {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    gap: 10px 40px;
+    margin: 4px 0;
+  }
+  .board { display: grid; gap: 4px; }
+  .row { display: grid; grid-template-columns: repeat(5, var(--cell)); gap: 4px; height: var(--cell); }
+  .cell {
+    border-radius: 12%;
+    font-size: var(--cellfont);
+    font-weight: 600;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.2);
+    user-select: none;
+  }
+  .row.future .cell { background: rgba(0,0,0,0.14); }
+  .row.current .cell {
+    background: transparent;
+    border: 3px solid var(--key);
+    cursor: pointer;
+  }
+  .row.current .cell.cursor { border-bottom-width: 9px; }
+  .board.done .row.current .cell { border: none; background: rgba(0,0,0,0.14); cursor: default; }
+  .cell.right { background: var(--right); border: none; }
+  .cell.place { background: var(--place); border: none; }
+  .cell.wrong { background: var(--wrong); border: none; }
+  .cell.pop { animation: pop 0.1s; }
+  .cell.flip { animation: flip 0.4s ease; }
+  .row.shake { animation: shake 0.4s; }
+  @keyframes pop { 50% { transform: scale(1.12); } }
+  @keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+  @keyframes shake {
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+  }
+  #kbd {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 22px;
+    width: 100%;
+    max-width: 660px;
+  }
+  .krow { display: flex; justify-content: center; gap: 8px; }
+  .key {
+    position: relative;
+    background: var(--key);
+    color: var(--text);
+    border: none;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 1.35em;
+    font-weight: 600;
+    text-transform: uppercase;
+    min-width: 56px;
+    height: 60px;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .key.wide { min-width: 120px; font-size: 1.1em; }
+  .key .segs {
+    position: absolute;
+    inset: 0;
+    display: grid;
+  }
+  .key .seg.right { background: var(--right); }
+  .key .seg.place { background: var(--place); }
+  .key .seg.wrong { background: var(--wrong); }
+  .key.faded .lbl { opacity: 0.4; }
+  .key .lbl { position: relative; }
+  #toast {
+    position: fixed;
+    top: 12%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #009afe;
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 8px;
+    font-size: 1.1em;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    text-align: center;
+    z-index: 10;
+    max-width: 90vw;
+  }
+  #toast.show { opacity: 1; }
+  #toast b { text-transform: uppercase; }
+  #again {
+    position: fixed;
+    bottom: 26%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--wrong);
+    color: var(--text);
+    border: none;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 1.1em;
+    padding: 12px 28px;
+    cursor: pointer;
+    display: none;
+    z-index: 10;
+  }
+  #again.show { display: block; }
+</style>
+</head>
+<body>
+<nav id="topbar">
+  <div id="modes">
+    <button data-mode="1">termo</button>
+    <button data-mode="2">dueto</button>
+    <button data-mode="4">quarteto</button>
+  </div>
+</nav>
+<header>
+  <h1 id="title">MeuTermo</h1>
+  <button id="restart" title="nova palavra">&#x21bb;</button>
+</header>
+<div id="boards"></div>
+<div id="kbd"></div>
+<div id="toast"></div>
+<button id="again">jogar de novo</button>
+<script src="words.js"></script>
+<script>
+  const WIN_MSGS = ['Genial', 'Fantástico', 'Extraordinário', 'Fenomenal', 'Impressionante', 'Ufa!'];
+  const MODES = { 1: { name: 'MeuTermo', rows: 6 }, 2: { name: 'Dueto', rows: 7 }, 4: { name: 'Quarteto', rows: 9 } };
+  const norm = w => w.normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+  const display = new Map();
+  for (const w of DICT) display.set(norm(w), w);
+  for (const w of ANSWERS) display.set(norm(w), w);
+
+  let mode = parseInt(localStorage.getItem('mode')) || 1;
+  if (!MODES[mode]) mode = 1;
+  let rows, games, current, curRow, cursor, gameOver;
+  let gen = 0;
+
+  const boardsEl = document.getElementById('boards');
+  const kbd = document.getElementById('kbd');
+  const toast = document.getElementById('toast');
+  const again = document.getElementById('again');
+  const titleEl = document.getElementById('title');
+  let toastTimer;
+
+  const keyRows = [['q','w','e','r','t','y','u','i','o','p'], ['a','s','d','f','g','h','j','k','l','BACK'], ['z','x','c','v','b','n','m','ENTER']];
+  const keyEls = {};
+  for (const kr of keyRows) {
+    const row = document.createElement('div');
+    row.className = 'krow';
+    for (const k of kr) {
+      const btn = document.createElement('button');
+      btn.className = 'key' + (k.length > 1 ? ' wide' : '');
+      if (k.length === 1) {
+        const segs = document.createElement('div');
+        segs.className = 'segs';
+        btn.appendChild(segs);
+      }
+      const lbl = document.createElement('span');
+      lbl.className = 'lbl';
+      lbl.textContent = k === 'BACK' ? '⌫' : k === 'ENTER' ? 'enter' : k;
+      btn.appendChild(lbl);
+      btn.addEventListener('click', () => handleKey(k));
+      keyEls[k] = btn;
+      row.appendChild(btn);
+    }
+    kbd.appendChild(row);
+  }
+
+  function pickSolutions(n) {
+    const set = new Set();
+    while (set.size < n) set.add(ANSWERS[Math.floor(Math.random() * ANSWERS.length)]);
+    return [...set];
+  }
+
+  function newGame() {
+    gen++;
+    rows = MODES[mode].rows;
+    titleEl.textContent = MODES[mode].name;
+    document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('active', +b.dataset.mode === mode));
+    games = pickSolutions(mode).map(sol => ({ solution: sol, normSolution: norm(sol), done: false, el: null }));
+    current = Array(5).fill('');
+    curRow = 0;
+    cursor = 0;
+    gameOver = false;
+    again.classList.remove('show');
+    toast.classList.remove('show');
+
+    boardsEl.innerHTML = '';
+    for (const g of games) {
+      const b = document.createElement('div');
+      b.className = 'board';
+      for (let r = 0; r < rows; r++) {
+        const row = document.createElement('div');
+        row.className = 'row';
+        for (let c = 0; c < 5; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.addEventListener('click', () => {
+            if (!gameOver && r === curRow) { cursor = c; render(); }
+          });
+          row.appendChild(cell);
+        }
+        b.appendChild(row);
+      }
+      g.el = b;
+      boardsEl.appendChild(b);
+    }
+
+    const segCols = { 1: '1fr', 2: '1fr 1fr', 4: '1fr 1fr' }[mode];
+    for (const k in keyEls) {
+      keyEls[k].classList.remove('faded');
+      const segsEl = keyEls[k].querySelector('.segs');
+      if (!segsEl) continue;
+      segsEl.innerHTML = '';
+      segsEl.style.gridTemplateColumns = segCols;
+      for (let i = 0; i < mode; i++) {
+        const s = document.createElement('div');
+        s.className = 'seg';
+        segsEl.appendChild(s);
+      }
+    }
+    resize();
+    render();
+  }
+
+  function resize() {
+    const availH = window.innerHeight - 46 - 58 - (3 * 60 + 2 * 8 + 22) - 20;
+    const availW = window.innerWidth - 32;
+    const layouts = mode === 1 ? [[1, 1]] : mode === 2 ? [[2, 1], [1, 2]] : [[4, 1], [2, 2]];
+    let best = 30;
+    for (const [bx, by] of layouts) {
+      const cw = (availW - (bx - 1) * 40 - bx * 4 * 4) / (bx * 5);
+      const ch = (availH - (by - 1) * 10 - by * (rows - 1) * 4) / (by * rows);
+      best = Math.max(best, Math.min(cw, ch));
+    }
+    const cell = Math.floor(Math.min(best, 78));
+    document.documentElement.style.setProperty('--cell', cell + 'px');
+    document.documentElement.style.setProperty('--cellfont', Math.round(cell * 0.55) + 'px');
+  }
+
+  function render() {
+    for (const g of games) {
+      g.el.classList.toggle('done', g.done);
+      g.el.querySelectorAll('.row').forEach((row, r) => {
+        row.classList.toggle('current', !gameOver && r === curRow);
+        row.classList.toggle('future', !gameOver && r > curRow);
+        if (r === curRow && !gameOver) {
+          row.querySelectorAll('.cell').forEach((cell, c) => {
+            cell.textContent = g.done ? '' : current[c];
+            cell.classList.toggle('cursor', !g.done && c === cursor);
+          });
+        }
+      });
+    }
+  }
+
+  function showToast(html, sticky) {
+    clearTimeout(toastTimer);
+    toast.innerHTML = html;
+    toast.classList.add('show');
+    if (!sticky) toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  function evaluate(guess, sol) {
+    const count = {};
+    for (const ch of sol) count[ch] = (count[ch] || 0) + 1;
+    for (let i = 0; i < 5; i++) if (sol[i] === guess[i]) count[guess[i]]--;
+    const res = [];
+    for (let i = 0; i < 5; i++) {
+      if (sol[i] === guess[i]) res.push('right');
+      else if (count[guess[i]] > 0) { res.push('place'); count[guess[i]]--; }
+      else res.push('wrong');
+    }
+    return res;
+  }
+
+  function handleKey(k) {
+    if (gameOver) {
+      if (k === 'ENTER') newGame();
+      return;
+    }
+    if (k === 'ENTER') return commit();
+    if (k === 'BACK') {
+      if (current[cursor]) current[cursor] = '';
+      else if (cursor > 0) { cursor--; current[cursor] = ''; }
+      return render();
+    }
+    if (k === 'LEFT') { if (cursor > 0) cursor--; return render(); }
+    if (k === 'RIGHT') { if (cursor < 4) cursor++; return render(); }
+    current[cursor] = k;
+    for (const g of games) {
+      if (g.done) continue;
+      const cell = g.el.children[curRow].children[cursor];
+      cell.classList.remove('pop');
+      void cell.offsetWidth;
+      cell.classList.add('pop');
+    }
+    let next = cursor + 1;
+    while (next < 5 && current[next]) next++;
+    if (next < 5) cursor = next;
+    render();
+  }
+
+  function commit() {
+    const guess = current.join('');
+    if (guess.length === 0) return;
+    if (current.some(ch => !ch)) {
+      showToast('só palavras com 5 letras');
+      return shakeRows();
+    }
+    if (!display.has(guess) && !games.some(g => g.normSolution === guess)) {
+      showToast('essa palavra não é aceita');
+      return shakeRows();
+    }
+    const hit = games.find(g => g.normSolution === guess);
+    const shown = display.get(guess) || hit.solution;
+    const row = curRow;
+    const myGen = gen;
+    let allDone = true;
+    for (const g of games) {
+      if (g.done) continue;
+      const result = evaluate(guess, g.normSolution);
+      const rowEl = g.el.children[row];
+      const seg = games.indexOf(g);
+      for (let i = 0; i < 5; i++) {
+        const cell = rowEl.children[i];
+        setTimeout(() => {
+          if (gen !== myGen) return;
+          cell.classList.add('flip');
+          setTimeout(() => {
+            if (gen !== myGen) return;
+            cell.textContent = shown[i];
+            cell.classList.add(result[i]);
+            cell.classList.remove('cursor');
+            updateKey(guess[i], seg, result[i]);
+          }, 200);
+        }, i * 200);
+      }
+      if (result.every(r => r === 'right')) g.done = true;
+      else allDone = false;
+    }
+    current = Array(5).fill('');
+    cursor = 0;
+    const lastRow = row === rows - 1;
+    if (allDone || lastRow) {
+      gameOver = true;
+      setTimeout(() => {
+        if (gen !== myGen) return;
+        if (allDone) {
+          showToast(WIN_MSGS[Math.max(0, Math.min(5, row + 6 - rows))], true);
+        } else if (mode === 1) {
+          showToast('palavra certa: <b>' + games[0].solution + '</b>', true);
+        } else {
+          showToast('palavras: ' + games.map(g => '<b>' + g.solution + '</b>').join(', '), true);
+        }
+        again.classList.add('show');
+        render();
+      }, 5 * 200 + 300);
+    } else {
+      curRow++;
+    }
+    render();
+  }
+
+  function updateKey(ch, seg, state) {
+    const el = keyEls[ch];
+    if (!el) return;
+    const segEls = el.querySelectorAll('.seg');
+    const segEl = segEls[seg];
+    if (!segEl) return;
+    const better = segEl.classList.contains('right') || (segEl.classList.contains('place') && state !== 'right');
+    if (!better) {
+      segEl.classList.remove('place', 'wrong');
+      segEl.classList.add(state);
+    }
+    el.classList.toggle('faded', [...segEls].every(s => s.classList.contains('wrong')));
+  }
+
+  function shakeRows() {
+    for (const g of games) {
+      if (g.done) continue;
+      const rowEl = g.el.children[curRow];
+      rowEl.classList.remove('shake');
+      void rowEl.offsetWidth;
+      rowEl.classList.add('shake');
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Enter' || e.key === ' ') e.preventDefault();
+    if (e.key === 'Enter') return handleKey('ENTER');
+    if (e.key === 'Backspace') return handleKey('BACK');
+    if (e.key === 'ArrowLeft') return handleKey('LEFT');
+    if (e.key === 'ArrowRight') return handleKey('RIGHT');
+    const ch = norm(e.key.toLowerCase());
+    if (/^[a-z]$/.test(ch)) handleKey(ch);
+  });
+
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (btn) btn.blur();
+  });
+  document.getElementById('restart').addEventListener('click', newGame);
+  again.addEventListener('click', newGame);
+  document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => {
+    if (+b.dataset.mode === mode) return;
+    mode = +b.dataset.mode;
+    localStorage.setItem('mode', mode);
+    newGame();
+  }));
+  window.addEventListener('resize', resize);
+
+  newGame();
+</script>
+</body>
+</html>
