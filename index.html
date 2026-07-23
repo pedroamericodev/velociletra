@@ -3,17 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>MeuTermo</title>
+<title>CronoLetra</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #6e5c62;
-    --right: #3aa394;
-    --place: #d3ad69;
-    --wrong: #312a2c;
-    --key: #4c4347;
-    --text: #fafaff;
+    --bg: #131316;
+    --panel: #1c1c22;
+    --right: #2f9e63;
+    --place: #d9a441;
+    --wrong: #2a2a31;
+    --key: #33333c;
+    --border: #3a3a44;
+    --text: #e7e7ea;
+    --muted: #8b8b95;
+    --accent: #7c6cf2;
     --cell: 68px;
     --cellfont: 37px;
   }
@@ -22,7 +26,7 @@
   body {
     background: var(--bg);
     color: var(--text);
-    font-family: 'Mitr', sans-serif;
+    font-family: 'Rubik', sans-serif;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -30,48 +34,61 @@
   }
   #topbar {
     width: 100%;
-    background: rgba(0,0,0,0.3);
+    background: var(--panel);
     display: flex;
     align-items: center;
-    padding: 6px 28px;
+    justify-content: space-between;
+    padding: 8px 24px;
   }
-  #modes { display: flex; gap: 28px; }
-  #modes button {
+  #brand {
+    font-size: 1.25em;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  #brand span { color: var(--accent); }
+  #rankbtn {
     background: none;
     border: none;
-    color: var(--text);
+    color: var(--muted);
     font-family: inherit;
-    font-size: 1.15em;
-    font-weight: 600;
+    font-size: 1.2em;
     cursor: pointer;
-    text-transform: lowercase;
-    padding: 4px 0;
   }
-  #modes button.active { opacity: 0.35; cursor: default; }
+  #rankbtn:hover { color: var(--text); }
   header {
     width: 100%;
     max-width: 760px;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    padding: 10px 20px 4px;
+    padding: 6px 20px 0;
   }
-  header h1 {
-    font-size: 2em;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+  #stage {
+    grid-column: 1;
+    justify-self: start;
+    color: var(--muted);
+    font-weight: 500;
+    text-transform: lowercase;
+  }
+  #stage b { color: var(--text); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+  #timer {
     grid-column: 2;
+    font-size: 2.2em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    line-height: 1.1;
   }
+  #timer.running { color: var(--accent); }
   #restart {
     grid-column: 3;
     justify-self: end;
     background: none;
-    border: 2px solid rgba(250,250,255,0.6);
+    border: 2px solid var(--border);
     border-radius: 8px;
     color: var(--text);
     font-family: inherit;
-    font-size: 1.15em;
+    font-size: 1.1em;
     line-height: 1;
     cursor: pointer;
     width: 38px;
@@ -86,30 +103,30 @@
     gap: 10px 40px;
     margin: 4px 0;
   }
-  .board { display: grid; gap: 4px; }
-  .row { display: grid; grid-template-columns: repeat(5, var(--cell)); gap: 4px; height: var(--cell); }
+  .board { display: grid; gap: 5px; }
+  .row { display: grid; grid-template-columns: repeat(5, var(--cell)); gap: 5px; height: var(--cell); }
   .cell {
-    border-radius: 12%;
+    border-radius: 8px;
     font-size: var(--cellfont);
-    font-weight: 600;
+    font-weight: 700;
     text-transform: uppercase;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0,0,0,0.2);
+    background: var(--panel);
     user-select: none;
   }
-  .row.future .cell { background: rgba(0,0,0,0.14); }
+  .row.future .cell { background: #17171c; }
   .row.current .cell {
     background: transparent;
-    border: 3px solid var(--key);
+    border: 2px solid var(--border);
     cursor: pointer;
   }
-  .row.current .cell.cursor { border-bottom-width: 9px; }
-  .board.done .row.current .cell { border: none; background: rgba(0,0,0,0.14); cursor: default; }
+  .row.current .cell.cursor { border-color: var(--accent); border-bottom-width: 6px; }
+  .board.done .row.current .cell { border: none; background: #17171c; cursor: default; }
   .cell.right { background: var(--right); border: none; }
-  .cell.place { background: var(--place); border: none; }
-  .cell.wrong { background: var(--wrong); border: none; }
+  .cell.place { background: var(--place); border: none; color: #1b1b1f; }
+  .cell.wrong { background: var(--wrong); border: none; color: var(--muted); }
   .cell.pop { animation: pop 0.1s; }
   .cell.flip { animation: flip 0.4s ease; }
   .row.shake { animation: shake 0.4s; }
@@ -124,12 +141,12 @@
   #kbd {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding-bottom: 22px;
+    gap: 7px;
+    padding-bottom: 20px;
     width: 100%;
-    max-width: 660px;
+    max-width: 640px;
   }
-  .krow { display: flex; justify-content: center; gap: 8px; }
+  .krow { display: flex; justify-content: center; gap: 7px; }
   .key {
     position: relative;
     background: var(--key);
@@ -137,35 +154,32 @@
     border: none;
     border-radius: 8px;
     font-family: inherit;
-    font-size: 1.35em;
-    font-weight: 600;
+    font-size: 1.2em;
+    font-weight: 500;
     text-transform: uppercase;
-    min-width: 56px;
-    height: 60px;
+    min-width: 54px;
+    height: 56px;
     cursor: pointer;
     overflow: hidden;
   }
-  .key.wide { min-width: 120px; font-size: 1.1em; }
-  .key .segs {
-    position: absolute;
-    inset: 0;
-    display: grid;
-  }
+  .key.wide { min-width: 110px; font-size: 1em; }
+  .key .segs { position: absolute; inset: 0; display: grid; }
   .key .seg.right { background: var(--right); }
   .key .seg.place { background: var(--place); }
   .key .seg.wrong { background: var(--wrong); }
-  .key.faded .lbl { opacity: 0.4; }
+  .key.faded .lbl { opacity: 0.35; }
   .key .lbl { position: relative; }
   #toast {
     position: fixed;
-    top: 12%;
+    top: 14%;
     left: 50%;
     transform: translateX(-50%);
-    background: #009afe;
+    background: var(--accent);
     color: #fff;
     padding: 10px 22px;
     border-radius: 8px;
-    font-size: 1.1em;
+    font-size: 1.05em;
+    font-weight: 500;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.25s;
@@ -180,56 +194,128 @@
     bottom: 26%;
     left: 50%;
     transform: translateX(-50%);
-    background: var(--wrong);
+    background: var(--key);
     color: var(--text);
-    border: none;
+    border: 2px solid var(--border);
     border-radius: 8px;
     font-family: inherit;
-    font-size: 1.1em;
+    font-size: 1.05em;
+    font-weight: 500;
     padding: 12px 28px;
     cursor: pointer;
     display: none;
     z-index: 10;
   }
   #again.show { display: block; }
+  #overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+  }
+  #overlay.show { display: flex; }
+  #modal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    width: min(440px, 92vw);
+    max-height: 84vh;
+    overflow-y: auto;
+  }
+  #modal h2 { font-size: 1.2em; margin-bottom: 14px; letter-spacing: 0.04em; }
+  #result-line { margin-bottom: 14px; color: var(--muted); }
+  #result-line b { color: var(--text); }
+  #result-line .time { color: var(--accent); font-weight: 700; }
+  #register { display: flex; gap: 8px; margin-bottom: 18px; }
+  #register input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 1em;
+    padding: 9px 12px;
+  }
+  #register input:focus { outline: none; border-color: var(--accent); }
+  #register button, #modal .close {
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.95em;
+    font-weight: 500;
+    padding: 9px 16px;
+    cursor: pointer;
+  }
+  #modal .close { background: var(--key); display: block; margin: 4px auto 0; }
+  #ranktable { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  #ranktable th, #ranktable td { text-align: left; padding: 6px 8px; font-size: 0.95em; }
+  #ranktable th { color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border); }
+  #ranktable td.pos { color: var(--muted); width: 30px; }
+  #ranktable td.time { font-variant-numeric: tabular-nums; }
+  #ranktable tr.me td { color: var(--accent); font-weight: 700; }
+  #ranktable .empty { color: var(--muted); text-align: center; padding: 16px; }
 </style>
 </head>
 <body>
 <nav id="topbar">
-  <div id="modes">
-    <button data-mode="1">termo</button>
-    <button data-mode="2">dueto</button>
-    <button data-mode="4">quarteto</button>
-  </div>
+  <div id="brand">Crono<span>Letra</span></div>
+  <button id="rankbtn" title="ranking">&#x1F3C6;</button>
 </nav>
 <header>
-  <h1 id="title">MeuTermo</h1>
-  <button id="restart" title="nova palavra">&#x21bb;</button>
+  <div id="stage"></div>
+  <div id="timer">0:00.0</div>
+  <button id="restart" title="recomeçar desafio">&#x21bb;</button>
 </header>
 <div id="boards"></div>
 <div id="kbd"></div>
 <div id="toast"></div>
-<button id="again">jogar de novo</button>
+<button id="again">novo desafio</button>
+<div id="overlay">
+  <div id="modal">
+    <h2 id="modal-title">Ranking</h2>
+    <p id="result-line" style="display:none"></p>
+    <div id="register" style="display:none">
+      <input id="playername" maxlength="20" placeholder="seu nome">
+      <button id="savescore">registrar</button>
+    </div>
+    <table id="ranktable"></table>
+    <button class="close" id="closemodal">fechar</button>
+  </div>
+</div>
 <script src="words.js"></script>
 <script>
   const WIN_MSGS = ['Genial', 'Fantástico', 'Extraordinário', 'Fenomenal', 'Impressionante', 'Ufa!'];
-  const MODES = { 1: { name: 'MeuTermo', rows: 6 }, 2: { name: 'Dueto', rows: 7 }, 4: { name: 'Quarteto', rows: 9 } };
+  const STAGES = [
+    { name: 'Solo', boards: 1, rows: 6 },
+    { name: 'Dupla', boards: 2, rows: 7 },
+    { name: 'Quadra', boards: 4, rows: 9 }
+  ];
+  const RUN_TOTAL = 7;
   const norm = w => w.normalize('NFD').replace(/[̀-ͯ]/g, '');
 
   const display = new Map();
   for (const w of DICT) display.set(norm(w), w);
   for (const w of ANSWERS) display.set(norm(w), w);
 
-  let mode = parseInt(localStorage.getItem('mode')) || 1;
-  if (!MODES[mode]) mode = 1;
-  let rows, games, current, curRow, cursor, gameOver;
+  let nBoards, rows, games, current, curRow, cursor, gameOver;
   let gen = 0;
+  let stageIdx = 0, runSolved = 0, runFinished = false;
+  let runStart = null, timerInt = null, finalTime = 0;
 
   const boardsEl = document.getElementById('boards');
   const kbd = document.getElementById('kbd');
   const toast = document.getElementById('toast');
   const again = document.getElementById('again');
-  const titleEl = document.getElementById('title');
+  const stageEl = document.getElementById('stage');
+  const timerEl = document.getElementById('timer');
+  const overlay = document.getElementById('overlay');
   let toastTimer;
 
   const keyRows = [['q','w','e','r','t','y','u','i','o','p'], ['a','s','d','f','g','h','j','k','l','BACK'], ['z','x','c','v','b','n','m','ENTER']];
@@ -262,18 +348,45 @@
     return [...set];
   }
 
+  function fmtTime(ms) {
+    const t = Math.floor(ms / 100);
+    const s = Math.floor(t / 10);
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + '.' + (t % 10);
+  }
+
+  function stopTimer() {
+    clearInterval(timerInt);
+    timerInt = null;
+    timerEl.classList.remove('running');
+  }
+
+  function updateTimer() {
+    timerEl.textContent = fmtTime(runStart ? Date.now() - runStart : 0);
+  }
+
   function newGame() {
     gen++;
-    rows = MODES[mode].rows;
-    titleEl.textContent = MODES[mode].name;
-    document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('active', +b.dataset.mode === mode));
-    games = pickSolutions(mode).map(sol => ({ solution: sol, normSolution: norm(sol), done: false, el: null }));
+    stopTimer();
+    stageIdx = 0;
+    runSolved = 0;
+    runFinished = false;
+    runStart = null;
+    updateTimer();
+    startStage();
+  }
+
+  function startStage() {
+    gen++;
+    const st = STAGES[stageIdx];
+    nBoards = st.boards;
+    rows = st.rows;
+    stageEl.innerHTML = '<b>' + st.name + '</b> ' + (stageIdx + 1) + '/3';
+    games = pickSolutions(nBoards).map(sol => ({ solution: sol, normSolution: norm(sol), done: false, el: null }));
     current = Array(5).fill('');
     curRow = 0;
     cursor = 0;
     gameOver = false;
     again.classList.remove('show');
-    toast.classList.remove('show');
 
     boardsEl.innerHTML = '';
     for (const g of games) {
@@ -296,14 +409,14 @@
       boardsEl.appendChild(b);
     }
 
-    const segCols = { 1: '1fr', 2: '1fr 1fr', 4: '1fr 1fr' }[mode];
+    const segCols = { 1: '1fr', 2: '1fr 1fr', 4: '1fr 1fr' }[nBoards];
     for (const k in keyEls) {
       keyEls[k].classList.remove('faded');
       const segsEl = keyEls[k].querySelector('.segs');
       if (!segsEl) continue;
       segsEl.innerHTML = '';
       segsEl.style.gridTemplateColumns = segCols;
-      for (let i = 0; i < mode; i++) {
+      for (let i = 0; i < nBoards; i++) {
         const s = document.createElement('div');
         s.className = 'seg';
         segsEl.appendChild(s);
@@ -314,18 +427,18 @@
   }
 
   function resize() {
-    const availH = window.innerHeight - 46 - 58 - (3 * 60 + 2 * 8 + 22) - 20;
+    const availH = window.innerHeight - 46 - 54 - (3 * 56 + 2 * 7 + 20) - 20;
     const availW = window.innerWidth - 32;
-    const layouts = mode === 1 ? [[1, 1]] : mode === 2 ? [[2, 1], [1, 2]] : [[4, 1], [2, 2]];
+    const layouts = nBoards === 1 ? [[1, 1]] : nBoards === 2 ? [[2, 1], [1, 2]] : [[4, 1], [2, 2]];
     let best = 30;
     for (const [bx, by] of layouts) {
-      const cw = (availW - (bx - 1) * 40 - bx * 4 * 4) / (bx * 5);
-      const ch = (availH - (by - 1) * 10 - by * (rows - 1) * 4) / (by * rows);
+      const cw = (availW - (bx - 1) * 40 - bx * 4 * 5) / (bx * 5);
+      const ch = (availH - (by - 1) * 10 - by * (rows - 1) * 5) / (by * rows);
       best = Math.max(best, Math.min(cw, ch));
     }
-    const cell = Math.floor(Math.min(best, 78));
+    const cell = Math.floor(Math.min(best, 76));
     document.documentElement.style.setProperty('--cell', cell + 'px');
-    document.documentElement.style.setProperty('--cellfont', Math.round(cell * 0.55) + 'px');
+    document.documentElement.style.setProperty('--cellfont', Math.round(cell * 0.52) + 'px');
   }
 
   function render() {
@@ -365,8 +478,9 @@
   }
 
   function handleKey(k) {
+    if (overlay.classList.contains('show')) return;
     if (gameOver) {
-      if (k === 'ENTER') newGame();
+      if (k === 'ENTER' && again.classList.contains('show')) newGame();
       return;
     }
     if (k === 'ENTER') return commit();
@@ -402,6 +516,11 @@
       showToast('essa palavra não é aceita');
       return shakeRows();
     }
+    if (!runStart) {
+      runStart = Date.now();
+      timerInt = setInterval(updateTimer, 100);
+      timerEl.classList.add('running');
+    }
     const hit = games.find(g => g.normSolution === guess);
     const shown = display.get(guess) || hit.solution;
     const row = curRow;
@@ -436,20 +555,101 @@
       gameOver = true;
       setTimeout(() => {
         if (gen !== myGen) return;
-        if (allDone) {
-          showToast(WIN_MSGS[Math.max(0, Math.min(5, row + 6 - rows))], true);
-        } else if (mode === 1) {
-          showToast('palavra certa: <b>' + games[0].solution + '</b>', true);
-        } else {
-          showToast('palavras: ' + games.map(g => '<b>' + g.solution + '</b>').join(', '), true);
-        }
-        again.classList.add('show');
-        render();
+        endStage();
       }, 5 * 200 + 300);
     } else {
       curRow++;
     }
     render();
+  }
+
+  function endStage() {
+    render();
+    runSolved += games.filter(g => g.done).length;
+    const misses = games.filter(g => !g.done);
+    if (stageIdx < STAGES.length - 1) {
+      if (misses.length) {
+        showToast('palavras: ' + misses.map(g => '<b>' + g.solution + '</b>').join(', '));
+      }
+      const myGen = gen;
+      setTimeout(() => {
+        if (gen !== myGen) return;
+        stageIdx++;
+        startStage();
+        if (misses.length) toast.classList.add('show');
+      }, 500);
+    } else {
+      finishRun(misses);
+    }
+  }
+
+  function finishRun(misses) {
+    finalTime = runStart ? Date.now() - runStart : 0;
+    stopTimer();
+    timerEl.textContent = fmtTime(finalTime);
+    runFinished = true;
+    if (misses.length) {
+      showToast('palavras: ' + misses.map(g => '<b>' + g.solution + '</b>').join(', '), true);
+    }
+    setTimeout(() => openModal(true), misses.length ? 1600 : 200);
+    again.classList.add('show');
+  }
+
+  function loadRanking() {
+    try { return JSON.parse(localStorage.getItem('ranking')) || []; } catch { return []; }
+  }
+
+  function saveRanking(list) {
+    localStorage.setItem('ranking', JSON.stringify(list));
+  }
+
+  function renderTable(highlightIdx) {
+    const table = document.getElementById('ranktable');
+    const list = loadRanking();
+    if (!list.length) {
+      table.innerHTML = '<tr><td class="empty">nenhum recorde ainda — completa um desafio!</td></tr>';
+      return;
+    }
+    let html = '<tr><th>#</th><th>nome</th><th>acertos</th><th>tempo</th></tr>';
+    list.slice(0, 15).forEach((r, i) => {
+      html += '<tr' + (i === highlightIdx ? ' class="me"' : '') + '><td class="pos">' + (i + 1) + '</td><td>'
+        + r.name.replace(/</g, '&lt;') + '</td><td>' + r.solved + '/' + RUN_TOTAL + '</td><td class="time">'
+        + fmtTime(r.time) + '</td></tr>';
+    });
+    table.innerHTML = html;
+  }
+
+  function openModal(withRegister) {
+    const resultLine = document.getElementById('result-line');
+    const register = document.getElementById('register');
+    document.getElementById('modal-title').textContent = withRegister ? 'Fim do desafio' : 'Ranking';
+    if (withRegister && runFinished) {
+      resultLine.style.display = '';
+      resultLine.innerHTML = 'acertos: <b>' + runSolved + '/' + RUN_TOTAL + '</b> · tempo: <span class="time">' + fmtTime(finalTime) + '</span>';
+      register.style.display = '';
+      document.getElementById('playername').value = localStorage.getItem('playername') || '';
+    } else {
+      resultLine.style.display = 'none';
+      register.style.display = 'none';
+    }
+    renderTable(-1);
+    overlay.classList.add('show');
+    if (withRegister) document.getElementById('playername').focus();
+  }
+
+  function registerScore() {
+    if (!runFinished) return;
+    const name = document.getElementById('playername').value.trim() || 'anônimo';
+    localStorage.setItem('playername', name);
+    const list = loadRanking();
+    const entry = { name, solved: runSolved, time: finalTime, date: Date.now() };
+    list.push(entry);
+    list.sort((a, b) => b.solved - a.solved || a.time - b.time);
+    saveRanking(list);
+    runFinished = false;
+    document.getElementById('register').style.display = 'none';
+    document.getElementById('modal-title').textContent = 'Ranking';
+    renderTable(list.indexOf(entry));
   }
 
   function updateKey(ch, seg, state) {
@@ -478,6 +678,11 @@
 
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (overlay.classList.contains('show')) {
+      if (e.key === 'Enter' && document.activeElement === document.getElementById('playername')) registerScore();
+      if (e.key === 'Escape') overlay.classList.remove('show');
+      return;
+    }
     if (e.key === 'Enter' || e.key === ' ') e.preventDefault();
     if (e.key === 'Enter') return handleKey('ENTER');
     if (e.key === 'Backspace') return handleKey('BACK');
@@ -489,16 +694,14 @@
 
   document.addEventListener('click', e => {
     const btn = e.target.closest('button');
-    if (btn) btn.blur();
+    if (btn && btn.id !== 'savescore') btn.blur();
   });
   document.getElementById('restart').addEventListener('click', newGame);
   again.addEventListener('click', newGame);
-  document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => {
-    if (+b.dataset.mode === mode) return;
-    mode = +b.dataset.mode;
-    localStorage.setItem('mode', mode);
-    newGame();
-  }));
+  document.getElementById('rankbtn').addEventListener('click', () => openModal(false));
+  document.getElementById('closemodal').addEventListener('click', () => overlay.classList.remove('show'));
+  document.getElementById('savescore').addEventListener('click', registerScore);
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('show'); });
   window.addEventListener('resize', resize);
 
   newGame();
