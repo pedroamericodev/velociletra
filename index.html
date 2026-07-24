@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>CronoLetra</title>
+<title>Velociletra</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -265,7 +265,7 @@
 </head>
 <body>
 <nav id="topbar">
-  <div id="brand">Crono<span>Letra</span></div>
+  <div id="brand">Veloci<span>letra</span></div>
   <button id="rankbtn" title="ranking">&#x1F3C6;</button>
 </nav>
 <header>
@@ -320,6 +320,7 @@
 
   const keyRows = [['q','w','e','r','t','y','u','i','o','p'], ['a','s','d','f','g','h','j','k','l','BACK'], ['z','x','c','v','b','n','m','ENTER']];
   const keyEls = {};
+  const keyState = {};
   for (const kr of keyRows) {
     const row = document.createElement('div');
     row.className = 'krow';
@@ -409,18 +410,10 @@
       boardsEl.appendChild(b);
     }
 
-    const segCols = { 1: '1fr', 2: '1fr 1fr', 4: '1fr 1fr' }[nBoards];
     for (const k in keyEls) {
       keyEls[k].classList.remove('faded');
-      const segsEl = keyEls[k].querySelector('.segs');
-      if (!segsEl) continue;
-      segsEl.innerHTML = '';
-      segsEl.style.gridTemplateColumns = segCols;
-      for (let i = 0; i < nBoards; i++) {
-        const s = document.createElement('div');
-        s.className = 'seg';
-        segsEl.appendChild(s);
-      }
+      keyState[k] = new Array(nBoards).fill(null);
+      redrawKey(k);
     }
     resize();
     render();
@@ -548,6 +541,13 @@
       if (result.every(r => r === 'right')) g.done = true;
       else allDone = false;
     }
+    if (games.some(g => g.done)) {
+      const myGen2 = gen;
+      setTimeout(() => {
+        if (gen !== myGen2) return;
+        for (const k in keyEls) redrawKey(k);
+      }, 5 * 200 + 250);
+    }
     current = Array(5).fill('');
     cursor = 0;
     const lastRow = row === rows - 1;
@@ -652,18 +652,32 @@
     renderTable(list.indexOf(entry));
   }
 
+  const RANK = { right: 2, place: 1, wrong: 0 };
+
   function updateKey(ch, seg, state) {
+    const st = keyState[ch];
+    if (!st) return;
+    const cur = st[seg];
+    if (!cur || RANK[state] > RANK[cur]) st[seg] = state;
+    redrawKey(ch);
+  }
+
+  function redrawKey(ch) {
     const el = keyEls[ch];
-    if (!el) return;
-    const segEls = el.querySelectorAll('.seg');
-    const segEl = segEls[seg];
-    if (!segEl) return;
-    const better = segEl.classList.contains('right') || (segEl.classList.contains('place') && state !== 'right');
-    if (!better) {
-      segEl.classList.remove('place', 'wrong');
-      segEl.classList.add(state);
+    const st = keyState[ch];
+    if (!el || !st) return;
+    const segsEl = el.querySelector('.segs');
+    if (!segsEl) return;
+    const active = games.map((g, i) => ({ g, s: st[i] })).filter(x => !x.g.done);
+    const states = active.length ? active.map(x => x.s) : st;
+    segsEl.innerHTML = '';
+    segsEl.style.gridTemplateColumns = 'repeat(' + states.length + ', 1fr)';
+    for (const s of states) {
+      const seg = document.createElement('div');
+      seg.className = 'seg' + (s ? ' ' + s : '');
+      segsEl.appendChild(seg);
     }
-    el.classList.toggle('faded', [...segEls].every(s => s.classList.contains('wrong')));
+    el.classList.toggle('faded', states.length > 0 && states.every(s => s === 'wrong'));
   }
 
   function shakeRows() {
