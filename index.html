@@ -278,21 +278,25 @@
   #result-line { margin-bottom: 14px; color: var(--muted); }
   #result-line b { color: var(--text); }
   #result-line .time { color: var(--accent); font-weight: 700; }
-  #register { display: flex; gap: 8px; margin-bottom: 18px; }
-  #register input {
-    flex: 1;
-    min-width: 0;
-    background: var(--bg);
-    border: 1px solid var(--border);
+  #register { margin-bottom: 18px; }
+  #discordlogin {
+    width: 100%;
+    background: #5865f2;
+    border: none;
     border-radius: 8px;
-    color: var(--text);
+    color: #fff;
     font-family: inherit;
-    font-size: 16px;
-    padding: 9px 12px;
+    font-size: 0.95em;
+    font-weight: 500;
+    padding: 11px 16px;
+    cursor: pointer;
   }
-  #register input:focus { outline: none; border-color: var(--accent); }
-  #register button, #modal .close {
-    background: var(--accent);
+  #discordlogin:hover { background: #4752c4; }
+  #registered { color: var(--muted); font-size: 0.95em; }
+  #registered b { color: var(--right); }
+  #rankmsg { color: var(--muted); font-size: 0.9em; margin-bottom: 10px; }
+  #modal .close {
+    background: var(--key);
     border: none;
     border-radius: 8px;
     color: #fff;
@@ -301,9 +305,9 @@
     font-weight: 500;
     padding: 9px 16px;
     cursor: pointer;
-    flex: none;
+    display: block;
+    margin: 4px auto 0;
   }
-  #modal .close { background: var(--key); display: block; margin: 4px auto 0; }
   #ranktable { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
   #ranktable th, #ranktable td { text-align: left; padding: 6px 8px; font-size: 0.95em; }
   #ranktable th { color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border); }
@@ -332,14 +336,16 @@
     <h2 id="modal-title">Ranking</h2>
     <p id="result-line" style="display:none"></p>
     <div id="register" style="display:none">
-      <input id="playername" maxlength="20" placeholder="seu nome">
-      <button id="savescore">registrar</button>
+      <button id="discordlogin">entrar com Discord para registrar</button>
+      <div id="registered" style="display:none">registrado como <b id="registered-name"></b></div>
     </div>
+    <p id="rankmsg" style="display:none"></p>
     <table id="ranktable"></table>
     <button class="close" id="closemodal">fechar</button>
   </div>
 </div>
 <script src="words.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.8/dist/umd/supabase.min.js" integrity="sha384-Tve8O+C6PBzsIMK/IRCwHbi8fyEzXIlIs6OfVBZHubplwYhaQF/4Mzxqgg+pp/oy" crossorigin="anonymous"></script>
 <script>
   const WIN_MSGS = ['Genial', 'Fantástico', 'Extraordinário', 'Fenomenal', 'Impressionante', 'Ufa!'];
   const STAGES = [
@@ -349,6 +355,11 @@
   ];
   const RUN_TOTAL = 7;
   const norm = w => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  const SUPABASE_URL = 'https://ukzlgmdnbvpomqzywomx.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_kK3Uapu3dOfaPD8jtxk5tQ_TSKWOPAC';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  let session = null;
 
   const display = new Map();
   for (const w of DICT) display.set(norm(w), w);
@@ -516,7 +527,7 @@
       g.el.querySelectorAll('.row').forEach((row, r) => {
         row.classList.toggle('current', !gameOver && r === curRow);
         row.classList.toggle('future', !gameOver && r > curRow);
-        if (r === curRow && !gameOver) {
+        if (r === curRow && !gameOver && !row.classList.contains('locked')) {
           row.querySelectorAll('.cell').forEach((cell, c) => {
             cell.textContent = g.done ? '' : current[c];
             cell.classList.toggle('cursor', !g.done && c === cursor);
@@ -599,6 +610,7 @@
       if (g.done) continue;
       const result = evaluate(guess, g.normSolution);
       const rowEl = g.el.children[row];
+      rowEl.classList.add('locked');
       const seg = games.indexOf(g);
       for (let i = 0; i < 5; i++) {
         const cell = rowEl.children[i];
@@ -671,62 +683,80 @@
     again.classList.add('show');
   }
 
-  function loadRanking() {
-    try { return JSON.parse(localStorage.getItem('ranking')) || []; } catch { return []; }
+  async function loadRanking() {
+    const { data, error } = await sb
+      .from('leaderboard')
+      .select('discord_username, solved, time_ms')
+      .order('solved', { ascending: false })
+      .order('time_ms', { ascending: true })
+      .limit(15);
+    if (error) { console.error(error); return []; }
+    return data.map(r => ({ name: r.discord_username, solved: r.solved, time: r.time_ms }));
   }
 
-  function saveRanking(list) {
-    localStorage.setItem('ranking', JSON.stringify(list));
-  }
-
-  function renderTable(highlightIdx) {
+  async function renderTable(highlightName) {
     const table = document.getElementById('ranktable');
-    const list = loadRanking();
+    table.innerHTML = '<tr><td class="empty">carregando…</td></tr>';
+    const list = await loadRanking();
     if (!list.length) {
       table.innerHTML = '<tr><td class="empty">nenhum recorde ainda — completa um desafio!</td></tr>';
       return;
     }
     let html = '<tr><th>#</th><th>nome</th><th>acertos</th><th>tempo</th></tr>';
-    list.slice(0, 15).forEach((r, i) => {
-      html += '<tr' + (i === highlightIdx ? ' class="me"' : '') + '><td class="pos">' + (i + 1) + '</td><td>'
+    list.forEach((r, i) => {
+      html += '<tr' + (r.name === highlightName ? ' class="me"' : '') + '><td class="pos">' + (i + 1) + '</td><td>'
         + r.name.replace(/</g, '&lt;') + '</td><td>' + r.solved + '/' + RUN_TOTAL + '</td><td class="time">'
         + fmtTime(r.time) + '</td></tr>';
     });
     table.innerHTML = html;
   }
 
+  function discordName() {
+    if (!session) return null;
+    const m = session.user.user_metadata || {};
+    return m.full_name || m.name || m.user_name || session.user.email || 'jogador';
+  }
+
   function openModal(withRegister) {
     const resultLine = document.getElementById('result-line');
     const register = document.getElementById('register');
+    const registered = document.getElementById('registered');
+    const loginBtn = document.getElementById('discordlogin');
     document.getElementById('modal-title').textContent = withRegister ? 'Fim do desafio' : 'Ranking';
     if (withRegister && runFinished) {
       resultLine.style.display = '';
       resultLine.innerHTML = 'acertos: <b>' + runSolved + '/' + RUN_TOTAL + '</b> · tempo: <span class="time">' + fmtTime(finalTime) + '</span>';
       register.style.display = '';
-      document.getElementById('playername').value = localStorage.getItem('playername') || '';
+      if (session) {
+        loginBtn.style.display = 'none';
+        registered.style.display = '';
+        document.getElementById('registered-name').textContent = discordName();
+      } else {
+        loginBtn.style.display = '';
+        registered.style.display = 'none';
+      }
     } else {
       resultLine.style.display = 'none';
       register.style.display = 'none';
     }
-    renderTable(-1);
+    renderTable(null);
     overlay.classList.add('show');
-    // No celular, o autofocus abria o teclado do sistema por cima do modal.
-    if (withRegister && !isTouch) document.getElementById('playername').focus();
   }
 
-  function registerScore() {
-    if (!runFinished) return;
-    const name = document.getElementById('playername').value.trim() || 'anônimo';
-    localStorage.setItem('playername', name);
-    const list = loadRanking();
-    const entry = { name, solved: runSolved, time: finalTime, date: Date.now() };
-    list.push(entry);
-    list.sort((a, b) => b.solved - a.solved || a.time - b.time);
-    saveRanking(list);
+  async function registerScore() {
+    if (!runFinished || !session) return;
+    const name = discordName();
+    const { error } = await sb.from('attempts').insert({
+      user_id: session.user.id,
+      discord_username: name,
+      solved: runSolved,
+      time_ms: finalTime
+    });
+    if (error) { console.error(error); showToast('erro ao registrar, tenta de novo'); return; }
     runFinished = false;
     document.getElementById('register').style.display = 'none';
     document.getElementById('modal-title').textContent = 'Ranking';
-    renderTable(list.indexOf(entry));
+    renderTable(name);
   }
 
   const RANK = { right: 2, place: 1, wrong: 0 };
@@ -770,7 +800,6 @@
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (overlay.classList.contains('show')) {
-      if (e.key === 'Enter' && document.activeElement === document.getElementById('playername')) registerScore();
       if (e.key === 'Escape') overlay.classList.remove('show');
       return;
     }
@@ -785,13 +814,15 @@
 
   document.addEventListener('click', e => {
     const btn = e.target.closest('button');
-    if (btn && btn.id !== 'savescore') btn.blur();
+    if (btn) btn.blur();
   });
   document.getElementById('restart').addEventListener('click', newGame);
   again.addEventListener('click', newGame);
   document.getElementById('rankbtn').addEventListener('click', () => openModal(false));
   document.getElementById('closemodal').addEventListener('click', () => overlay.classList.remove('show'));
-  document.getElementById('savescore').addEventListener('click', registerScore);
+  document.getElementById('discordlogin').addEventListener('click', () => {
+    sb.auth.signInWithOAuth({ provider: 'discord', options: { redirectTo: location.href.split('#')[0] } });
+  });
   overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('show'); });
 
   window.addEventListener('resize', resize);
@@ -799,7 +830,15 @@
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
 
-  newGame();
+  sb.auth.onAuthStateChange((_event, s) => {
+    session = s;
+    if (overlay.classList.contains('show')) openModal(runFinished);
+  });
+
+  sb.auth.getSession().then(({ data }) => {
+    session = data.session;
+    newGame();
+  });
 </script>
 </body>
 </html>
